@@ -55,7 +55,7 @@ packaging==26.3
 panphon==0.22.2
 Pillow==12.3.0
 pillow-heif==1.8.1
-pluggy==1.6.0
+pluggy==1.7.0
 prompt-toolkit==3.0.53
 psycopg2-binary==2.9.13
 pycparser==3.12
