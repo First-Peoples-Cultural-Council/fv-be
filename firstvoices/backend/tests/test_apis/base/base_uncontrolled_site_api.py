@@ -131,10 +131,12 @@ class SiteContentListApiTestMixin(SiteContentListEndpointMixin):
             self.get_list_endpoint(site.slug) + f"?pageSize={100}"
         )
 
-        assert response.status_code == 200
+        assert response.status_code == 400
         response_data = json.loads(response.content)
-        assert len(response_data["results"]) <= 50
-        assert response_data["pageSize"] == 50
+        assert response_data[0] == (
+            "pageSize: The maximum number of results per page is 50. "
+            "Please contact staff if you require more than 50 results."
+        )
 
 
 class LargePageSizeListApiTestMixin:
@@ -150,13 +152,15 @@ class LargePageSizeListApiTestMixin:
             self.create_minimal_instance(site=site, visibility=Visibility.PUBLIC)
 
         response = self.client.get(
-            self.get_list_endpoint(site.slug) + f"?pageSize={1000}"
+            self.get_list_endpoint(site.slug) + f"?pageSize={1001}"
         )
 
-        assert response.status_code == 200
+        assert response.status_code == 400
         response_data = json.loads(response.content)
-        assert len(response_data["results"]) <= 350
-        assert response_data["pageSize"] == 350
+        assert response_data[0] == (
+            "pageSize: The maximum number of results per page is 1000. "
+            "Please contact staff if you require more than 1000 results."
+        )
 
 
 class SiteContentListPermissionTestMixin:

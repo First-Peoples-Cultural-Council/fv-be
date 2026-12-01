@@ -74,10 +74,12 @@ class NonSiteListApiTestMixin(NonSiteListEndpointTestMixin):
 
         response = self.client.get(self.get_list_endpoint() + f"?pageSize={100}")
 
-        assert response.status_code == 200
+        assert response.status_code == 400
         response_data = json.loads(response.content)
-        assert len(response_data["results"]) <= 50
-        assert response_data["pageSize"] == 50
+        assert response_data[0] == (
+            "pageSize: The maximum number of results per page is 50."
+            " Please contact staff if you require more than 50 results."
+        )
 
 
 class NonSiteDetailEndpointTestMixin:
