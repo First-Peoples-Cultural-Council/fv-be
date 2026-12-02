@@ -22,17 +22,15 @@ class DictionaryEntryExportResultSerializer(
     document_ids = CommaSeparatedIDsField(source="related_documents", read_only=True)
     video_ids = CommaSeparatedIDsField(source="related_videos", read_only=True)
     img_ids = CommaSeparatedIDsField(source="related_images", read_only=True)
+    related_entry_ids = CommaSeparatedIDsField(
+        source="related_dictionary_entries", read_only=True
+    )
     video_embed_links = serializers.SerializerMethodField()
     external_system = serializers.SlugRelatedField(slug_field="title", read_only=True)
 
     @staticmethod
     def get_video_embed_links(instance):
-        links = instance.related_video_links
-
-        if not links:
-            return ""
-
-        return links
+        return ",".join(instance.related_video_links or [])
 
     class Meta:
         model = DictionaryEntry
@@ -53,7 +51,7 @@ class DictionaryEntryExportResultSerializer(
             "img_ids",
             "part_of_speech",
             "video_embed_links",
-            "related_dictionary_entries",
+            "related_entry_ids",
             "include_in_games",
             "include_in_kids_site",
             "external_system",

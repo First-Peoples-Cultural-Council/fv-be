@@ -77,7 +77,6 @@ def generate_export(export_job_instance):
         "acknowledgements": "acknowledgement",
         "alternate_spellings": "alternate_spelling",
         "pronunciations": "pronunciation",
-        "related_dictionary_entries": "related_entry_id",
     }
 
     logger = get_task_logger(__name__)

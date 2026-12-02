@@ -130,7 +130,6 @@ class ExportJobViewSet(
         "acknowledgements": "acknowledgement",
         "alternate_spellings": "alternate_spelling",
         "pronunciations": "pronunciation",
-        "related_dictionary_entries": "related_entry_id",
     }
     started_statuses = [JobStatus.ACCEPTED, JobStatus.STARTED]
 
