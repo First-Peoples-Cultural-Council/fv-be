@@ -5,13 +5,14 @@ from django.core.paginator import InvalidPage, Page, Paginator
 from django.utils.functional import cached_property
 from django.utils.inspect import method_has_no_args
 from rest_framework import pagination
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
 from backend.search.constants import ES_LARGE_MAX_RESULTS, ES_MAX_RESULTS, ES_PAGE_SIZE
+from backend.tasks.constants import MAXIMUM_ENTRIES_PER_EXPORT_JOB
 
 API_PAGE_SIZE_LIMIT = 50
-API_EXTENDED_PAGE_SIZE_LIMIT = 350
+API_EXTENDED_PAGE_SIZE_LIMIT = 1000
 
 
 class FasterCountPagination(Paginator):
@@ -28,6 +29,25 @@ class PageNumberPagination(pagination.PageNumberPagination):
     page_size_query_param = "pageSize"
     max_page_size = API_PAGE_SIZE_LIMIT
     django_paginator_class = FasterCountPagination
+
+    def get_page_size(self, request):
+        if self.page_size_query_param:
+            try:
+                requested_page_size = int(
+                    request.query_params[self.page_size_query_param]
+                )
+            except (KeyError, ValueError):
+                requested_page_size = None
+
+            if (
+                requested_page_size is not None
+                and requested_page_size > self.max_page_size
+            ):
+                raise ValidationError(
+                    f"{self.page_size_query_param}: The maximum number of results per page is {self.max_page_size}."
+                )
+
+        return super().get_page_size(request)
 
     def get_paginated_response(self, data):
         """
@@ -144,3 +164,9 @@ class LargeSearchPageNumberPagination(SearchPageNumberPagination):
     def __init__(self):
         super().__init__()
         self.max_page_size = ES_LARGE_MAX_RESULTS
+
+
+class ExportJobPagination(SearchPageNumberPagination):
+    def __init__(self):
+        super().__init__()
+        self.max_page_size = MAXIMUM_ENTRIES_PER_EXPORT_JOB

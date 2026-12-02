@@ -6,7 +6,7 @@ from elasticsearch.exceptions import ConnectionError
 
 from backend.models.constants import AppRole, Visibility
 from backend.models.dictionary import TypeOfDictionaryEntry
-from backend.search.constants import MAXIMUM_ENTRIES_PER_SEARCH
+from backend.search.constants import ES_MAX_RESULTS, MAXIMUM_ENTRIES_PER_SEARCH
 from backend.tests import factories
 from backend.tests.test_apis.base.base_media_test import (
     VIMEO_VIDEO_LINK,
@@ -426,13 +426,14 @@ class TestSearchAPI(
         assert response.status_code == 400
         assert (
             response_data[0]
-            == f"pageSize: The maximum number of results per page is {MAXIMUM_ENTRIES_PER_SEARCH}. "
-            f"Please contact staff if you require more than {MAXIMUM_ENTRIES_PER_SEARCH} results."
+            == f"pageSize: The maximum number of results per page is {ES_MAX_RESULTS}."
         )
 
     def test_search_page_and_page_size_maximum(self):
+        page = MAXIMUM_ENTRIES_PER_SEARCH // ES_MAX_RESULTS + 1
+
         response = self.client.get(
-            self.get_list_endpoint() + f"?page=2&pageSize={MAXIMUM_ENTRIES_PER_SEARCH}"
+            self.get_list_endpoint() + f"?page={page}&pageSize={ES_MAX_RESULTS}"
         )
         response_data = json.loads(response.content)
         assert response.status_code == 400
