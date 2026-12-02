@@ -426,8 +426,7 @@ class TestSearchAPI(
         assert response.status_code == 400
         assert (
             response_data[0]
-            == f"pageSize: The maximum number of results per page is {ES_MAX_RESULTS}. "
-            f"Please contact staff if you require more than {ES_MAX_RESULTS} results."
+            == f"pageSize: The maximum number of results per page is {ES_MAX_RESULTS}."
         )
 
     def test_search_page_and_page_size_maximum(self):

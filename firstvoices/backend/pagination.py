@@ -44,9 +44,7 @@ class PageNumberPagination(pagination.PageNumberPagination):
                 and requested_page_size > self.max_page_size
             ):
                 raise ValidationError(
-                    f"{self.page_size_query_param}: The maximum number of results per page is "
-                    f"{self.max_page_size}. Please contact staff if you require more than "
-                    f"{self.max_page_size} results."
+                    f"{self.page_size_query_param}: The maximum number of results per page is {self.max_page_size}."
                 )
 
         return super().get_page_size(request)

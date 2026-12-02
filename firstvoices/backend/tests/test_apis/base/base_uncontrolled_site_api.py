@@ -134,8 +134,7 @@ class SiteContentListApiTestMixin(SiteContentListEndpointMixin):
         assert response.status_code == 400
         response_data = json.loads(response.content)
         assert response_data[0] == (
-            "pageSize: The maximum number of results per page is 50. "
-            "Please contact staff if you require more than 50 results."
+            "pageSize: The maximum number of results per page is 50."
         )
 
 
@@ -158,8 +157,7 @@ class LargePageSizeListApiTestMixin:
         assert response.status_code == 400
         response_data = json.loads(response.content)
         assert response_data[0] == (
-            "pageSize: The maximum number of results per page is 1000. "
-            "Please contact staff if you require more than 1000 results."
+            "pageSize: The maximum number of results per page is 1000."
         )
 
 
