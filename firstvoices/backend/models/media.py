@@ -462,7 +462,6 @@ class Image(ThumbnailMixin, MediaBase):
             for size_name, max_size in settings.IMAGE_SIZES.items():
                 thumbnail_name = f"{image_name}_{size_name}.jpg"
                 try:
-                    # open() rewinds the original if it is already open, so it is only fetched once
                     with PILImage.open(original.open(mode="rb")) as img:
                         output_size = get_output_dimensions(
                             max_size, img.width, img.height
@@ -495,7 +494,6 @@ class Image(ThumbnailMixin, MediaBase):
                     self.logger.warning(f"Error creating thumbnail for {image_name}")
                     self.logger.warning(e)
         finally:
-            # Pillow does not close file objects passed to it
             original.close()
 
     def create_thumbnail(self, img, output_size):
@@ -560,7 +558,6 @@ class Video(ThumbnailMixin, MediaBase):
         width = self.original.width
         height = self.original.height
 
-        # Open the original once for all sizes so it is closed afterwards.
         with self.original.content.open(mode="rb") as original_file:
             for size_name, max_size in settings.IMAGE_SIZES.items():
                 output_dimensions = get_output_dimensions(max_size, width, height)
