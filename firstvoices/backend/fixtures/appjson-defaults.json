@@ -22,6 +22,10 @@
 					"href": "/our-people",
 					"title": "Our People",
 					"transKey": "navigation-our-people"
+				}, {
+					"href": "/contact",
+					"title": "Contact",
+					"transKey": "navigation-contact"
 				}]
 			},
 			"learn": {
