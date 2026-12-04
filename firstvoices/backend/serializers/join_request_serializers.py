@@ -63,6 +63,7 @@ class JoinRequestDetailSerializer(WritableSiteContentSerializer):
                 )
 
         self.notify_language_admins(created, reason_values)
+        self.notify_requester(created)
 
         return created
 
@@ -123,6 +124,38 @@ class JoinRequestDetailSerializer(WritableSiteContentSerializer):
                 )
             except redis.exceptions.ConnectionError as e:
                 logger.error(f"Could not queue task. Error: {e}")
+
+    @staticmethod
+    def notify_requester(created):
+        subject = (
+            f"FirstVoices: We've received your request to join {created.site.title}"
+        )
+        message = f"Thank you for requesting to join the {created.site.title} site on FirstVoices!\n"
+        if created.site.membership_set.filter(role=Role.LANGUAGE_ADMIN).exists():
+            message = message + (
+                "We've received your request and it will be reviewed by a community administrator.\n\n"
+                "If the request is approved, a confirmation email will be sent to you.\n\n"
+            )
+        else:
+            message = message + (
+                f"The {created.site.title} site does not have an active community administrator.\n"
+                "If the site becomes active again, a community administrator will review your request.\n\n"
+            )
+        base_url = get_site_url_from_appjson(created.site)
+        if base_url:
+            message = (
+                message + f"Visit the {created.site.title} site here: {base_url}\n\n"
+            )
+        message = (
+            message
+            + "If you have any questions, contact FirstVoices at hello@firstvoices.com\n"
+        )
+
+        try:
+            send_email_task.apply_async((subject, message, [created.user.email]))
+        except redis.exceptions.ConnectionError:
+            logger = logging.getLogger(__name__)
+            logger.exception("Could not queue task.")
 
     class Meta:
         model = JoinRequest
