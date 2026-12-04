@@ -153,9 +153,9 @@ class JoinRequestDetailSerializer(WritableSiteContentSerializer):
 
         try:
             send_email_task.apply_async((subject, message, [created.user.email]))
-        except redis.exceptions.ConnectionError as e:
+        except redis.exceptions.ConnectionError:
             logger = logging.getLogger(__name__)
-            logger.error(f"Could not queue task. Error: {e}")
+            logger.exception("Could not queue task.")
 
     class Meta:
         model = JoinRequest
