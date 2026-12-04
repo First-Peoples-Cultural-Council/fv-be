@@ -448,46 +448,53 @@ class Image(ThumbnailMixin, MediaBase):
         """
         A function to generate a set of resized images when an Image model is saved
         """
-        for size_name, max_size in settings.IMAGE_SIZES.items():
-            try:
-                original = self.original.content
-            except AttributeError as e:
-                self.logger.warning(
-                    f"Thumbnail generation failed for image model {self.id}\n"
-                    f"Error: Original image file not found: {e}\n"
-                )
-                return
+        try:
+            original = self.original.content
+        except AttributeError as e:
+            self.logger.warning(
+                f"Thumbnail generation failed for image model {self.id}\n"
+                f"Error: Original image file not found: {e}\n"
+            )
+            return
 
-            image_name = original.name.split(".")[0]
-            thumbnail_name = f"{image_name}_{size_name}.jpg"
-            try:
-                with PILImage.open(original.file.open(mode="rb")) as img:
-                    output_size = get_output_dimensions(max_size, img.width, img.height)
+        image_name = original.name.split(".")[0]
+        try:
+            for size_name, max_size in settings.IMAGE_SIZES.items():
+                thumbnail_name = f"{image_name}_{size_name}.jpg"
+                try:
+                    with PILImage.open(original.open(mode="rb")) as img:
+                        output_size = get_output_dimensions(
+                            max_size, img.width, img.height
+                        )
 
-                    if img.mode in ("RGBA", "LA") or (
-                        img.mode == "P" and "transparency" in img.info
-                    ):
-                        img = img.convert("RGBA")
+                        if img.mode in ("RGBA", "LA") or (
+                            img.mode == "P" and "transparency" in img.info
+                        ):
+                            img = img.convert("RGBA")
 
-                        # add a white background in case there are transparent areas
-                        image_on_white = PILImage.new(
-                            "RGBA", img.size, "WHITE"
-                        )  # Create a white rgba background
-                        image_on_white.paste(
-                            img, (0, 0), img
-                        )  # Paste the image on the background
-                        image_on_white = image_on_white.convert("RGB")
-                        output_img = self.create_thumbnail(image_on_white, output_size)
-                    else:
-                        output_img = self.create_thumbnail(img, output_size)
+                            # add a white background in case there are transparent areas
+                            image_on_white = PILImage.new(
+                                "RGBA", img.size, "WHITE"
+                            )  # Create a white rgba background
+                            image_on_white.paste(
+                                img, (0, 0), img
+                            )  # Paste the image on the background
+                            image_on_white = image_on_white.convert("RGB")
+                            output_img = self.create_thumbnail(
+                                image_on_white, output_size
+                            )
+                        else:
+                            output_img = self.create_thumbnail(img, output_size)
 
-                    image_file_model = self.add_image_file(
-                        thumbnail_name, output_img, output_size
-                    )
-                    setattr(self, size_name, image_file_model)
-            except Exception as e:
-                self.logger.warning(f"Error creating thumbnail for {image_name}")
-                self.logger.warning(e)
+                        image_file_model = self.add_image_file(
+                            thumbnail_name, output_img, output_size
+                        )
+                        setattr(self, size_name, image_file_model)
+                except Exception as e:
+                    self.logger.warning(f"Error creating thumbnail for {image_name}")
+                    self.logger.warning(e)
+        finally:
+            original.close()
 
     def create_thumbnail(self, img, output_size):
         output_img = BytesIO()
@@ -551,10 +558,10 @@ class Video(ThumbnailMixin, MediaBase):
         width = self.original.width
         height = self.original.height
 
-        # Iterate over each of the output image sizes.
-        for size_name, max_size in settings.IMAGE_SIZES.items():
-            output_dimensions = get_output_dimensions(max_size, width, height)
-            self.add_thumbnail(self.original.content, output_dimensions, size_name)
+        with self.original.content.open(mode="rb") as original_file:
+            for size_name, max_size in settings.IMAGE_SIZES.items():
+                output_dimensions = get_output_dimensions(max_size, width, height)
+                self.add_thumbnail(original_file, output_dimensions, size_name)
 
     def add_thumbnail(self, original_file, output_dimensions, size_name):
         with tempfile.TemporaryDirectory() as temp_dir:

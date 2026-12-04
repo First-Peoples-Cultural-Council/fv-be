@@ -1,9 +1,8 @@
 import mimetypes
 import os
-import sys
 
 import factory
-from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from factory.django import DjangoModelFactory
 
 from backend.models.media import (
@@ -40,16 +39,9 @@ def get_image_content(size="thumbnail", file_type="image/png"):
     file_extension = mimetypes.guess_extension(file_type)
     filename = f"image_example_{size}{file_extension}"
     path = os.path.dirname(os.path.realpath(__file__)) + f"/resources/{filename}"
-    file = open(path, "rb")
-    content = InMemoryUploadedFile(
-        file,
-        "ImageField",
-        filename,
-        file_type,
-        sys.getsizeof(file),
-        None,
-    )
-    return content
+    with open(path, "rb") as file:
+        data = file.read()
+    return SimpleUploadedFile(filename, data, content_type=file_type)
 
 
 class ImageFileFactory(DjangoModelFactory):
@@ -74,16 +66,9 @@ class ImageFactory(DjangoModelFactory):
 def get_video_content(size="thumbnail"):
     filename = f"video_example_{size}.mp4"
     path = os.path.dirname(os.path.realpath(__file__)) + f"/resources/{filename}"
-    file = open(path, "rb")
-    content = InMemoryUploadedFile(
-        file,
-        "FileField",
-        filename,
-        "video/mp4",
-        sys.getsizeof(file),
-        None,
-    )
-    return content
+    with open(path, "rb") as file:
+        data = file.read()
+    return SimpleUploadedFile(filename, data, content_type="video/mp4")
 
 
 class VideoFileFactory(DjangoModelFactory):

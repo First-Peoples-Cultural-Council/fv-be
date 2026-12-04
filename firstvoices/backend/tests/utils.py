@@ -2,14 +2,13 @@ import logging
 import os
 import random
 import string
-import sys
 import uuid
 from contextlib import contextmanager
 from functools import reduce
 
 import pytest
 import tablib
-from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DEFAULT_DB_ALIAS, connections
 
 from backend.importing.importers import (
@@ -136,14 +135,10 @@ def not_raises(exception):
 
 def get_sample_file(filename, mimetype, file_dir="factories/resources", title=None):
     path = os.path.join(os.path.dirname(os.path.realpath(__file__)), file_dir, filename)
-    file = open(path, "rb")
-    return InMemoryUploadedFile(
-        file,
-        "FileField",
-        title if title is not None else filename,
-        mimetype,
-        sys.getsizeof(file),
-        None,
+    with open(path, "rb") as file:
+        data = file.read()
+    return SimpleUploadedFile(
+        title if title is not None else filename, data, content_type=mimetype
     )
 
 
@@ -157,7 +152,8 @@ def get_batch_import_test_dataset(filename):
         os.path.dirname(os.path.realpath(__file__))
         + f"/factories/resources/import_job/{filename}"
     )
-    file = open(path, "rb").read().decode("utf-8-sig")
+    with open(path, "rb") as f:
+        file = f.read().decode("utf-8-sig")
     data = tablib.Dataset().load(file, format="csv")
     return data
 
