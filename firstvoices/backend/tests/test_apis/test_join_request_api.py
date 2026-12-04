@@ -673,6 +673,7 @@ class TestJoinRequestEndpoints(
         )
         assert response.status_code == 201
         assert JoinRequest.objects.count() == 1
+        return anon_user
 
     @pytest.mark.parametrize("create_frontend_base_url", [True, False])
     @pytest.mark.django_db
@@ -685,15 +686,46 @@ class TestJoinRequestEndpoints(
             )
 
         self.create_join_request(site)
-        assert len(mail.outbox) == 1
+        # one to the language admins, one to the requester
+        assert len(mail.outbox) == 2
+
+    @pytest.mark.parametrize("create_frontend_base_url", [True, False])
+    @pytest.mark.django_db
+    def test_create_requester_email_sent(self, create_frontend_base_url):
+        site, _ = factories.get_site_with_member(Visibility.PUBLIC, Role.LANGUAGE_ADMIN)
+
+        if create_frontend_base_url:
+            factories.AppJsonFactory.create(
+                key="frontend_base_url", json=TEST_BASE_FRONTEND_URL
+            )
+
+        requester = self.create_join_request(site)
+        requester_emails = [m for m in mail.outbox if m.to == [requester.email]]
+        assert len(requester_emails) == 1
+
+        email = requester_emails[0]
+        assert site.title in email.subject
+        assert "it will be reviewed by a community administrator" in email.body
+        assert "does not have an active community administrator" not in email.body
+        assert self.REASON_NOTE not in email.body
+        if create_frontend_base_url:
+            site_url = get_site_url_from_appjson(site)
+            assert f"Visit the {site.title} site here: {site_url}" in email.body
+        else:
+            assert "Visit the" not in email.body
 
     @pytest.mark.django_db
     def test_create_no_language_admin_for_email(self, caplog):
         caplog.set_level(logging.WARNING)
         site = factories.SiteFactory.create(visibility=Visibility.PUBLIC)
 
-        self.create_join_request(site)
-        assert len(mail.outbox) == 0
+        requester = self.create_join_request(site)
+        assert len(mail.outbox) == 1
+        assert mail.outbox[0].to == [requester.email]
+        assert (
+            f"The {site.title} site does not have an active community administrator."
+            in mail.outbox[0].body
+        )
         assert (
             f"No language admins found for site {site.slug}. Join request email will not be sent."
             in caplog.text
