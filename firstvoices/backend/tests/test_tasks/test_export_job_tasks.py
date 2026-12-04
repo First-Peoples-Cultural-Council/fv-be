@@ -1,3 +1,5 @@
+import csv
+import io
 import uuid
 from datetime import timedelta
 from unittest.mock import patch
@@ -10,12 +12,27 @@ from backend.models.jobs import ExportJob, JobStatus
 from backend.tasks.constants import ASYNC_TASK_END_TEMPLATE, ASYNC_TASK_START_TEMPLATE
 from backend.tasks.export_job_tasks import delete_old_exports, generate_export_csv
 from backend.tests import factories
+from backend.tests.test_apis.base.base_media_test import (
+    VIMEO_VIDEO_LINK,
+    YOUTUBE_VIDEO_LINK,
+)
 from backend.tests.test_tasks.base_task_test import IgnoreTaskResultsMixin
 
 
 @pytest.mark.django_db
 class TestExportJob(IgnoreTaskResultsMixin):
     TASK = generate_export_csv
+
+    @staticmethod
+    def make_es_hit(entry):
+        return {
+            "_id": str(entry.id),
+            "_source": {
+                "document_id": entry.id,
+                "document_type": "DictionaryEntry",
+                "site_id": entry.site.id,
+            },
+        }
 
     def get_valid_task_args(self):
         export_job = factories.ExportJobFactory.create()
@@ -80,6 +97,72 @@ class TestExportJob(IgnoreTaskResultsMixin):
 
         export_job.refresh_from_db()
         assert export_job.status == JobStatus.FAILED
+
+    def test_generate_export_related_entry_ids(self, caplog):
+        site = factories.SiteFactory.create()
+        entry1 = factories.DictionaryEntryFactory.create(site=site)
+        entry2 = factories.DictionaryEntryFactory.create(site=site)
+        entry3 = factories.DictionaryEntryFactory.create(site=site)
+        entry1.related_dictionary_entries.set([entry2, entry3])
+
+        export_job = factories.ExportJobFactory.create(
+            site=site,
+            export_params={"page": 1, "page_size": 10, "start": 0},
+        )
+
+        hits = {"hits": {"hits": [self.make_es_hit(entry1)]}}
+        with patch(
+            "backend.tasks.export_job_tasks.get_export_search_response",
+            return_value=hits,
+        ):
+            generate_export_csv(str(export_job.id))
+
+        self.assert_caplog_text(caplog, export_job.id)
+
+        export_job.refresh_from_db()
+        assert export_job.status == JobStatus.COMPLETE
+        assert export_job.export_csv is not None
+
+        with export_job.export_csv.content.open("r") as f:
+            rows = list(csv.DictReader(io.StringIO(f.read())))
+
+        assert "related_entry_id_2" not in rows[0]
+        assert set(rows[0]["related_entry_ids"].split(",")) == {
+            str(entry2.id),
+            str(entry3.id),
+        }
+
+    def test_generate_export_csv_related_video_links(self, caplog):
+        site = factories.SiteFactory.create()
+        entry = factories.DictionaryEntryFactory.create(site=site)
+        entry.related_video_links = [YOUTUBE_VIDEO_LINK, VIMEO_VIDEO_LINK]
+        entry.save()
+
+        export_job = factories.ExportJobFactory.create(
+            site=site,
+            export_params={"page": 1, "page_size": 10, "start": 0},
+        )
+
+        hits = {"hits": {"hits": [self.make_es_hit(entry)]}}
+        with patch(
+            "backend.tasks.export_job_tasks.get_export_search_response",
+            return_value=hits,
+        ):
+            generate_export_csv(str(export_job.id))
+
+        self.assert_caplog_text(caplog, export_job.id)
+
+        export_job.refresh_from_db()
+        assert export_job.status == JobStatus.COMPLETE
+        assert export_job.export_csv is not None
+
+        with export_job.export_csv.content.open("r") as f:
+            rows = list(csv.DictReader(io.StringIO(f.read())))
+
+        links = rows[0]["video_embed_links"].split(",")
+        assert len(links) == 2
+        assert YOUTUBE_VIDEO_LINK in links
+        assert VIMEO_VIDEO_LINK in links
 
 
 @pytest.mark.django_db
