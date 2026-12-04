@@ -73,6 +73,10 @@ class Command(BaseCommand):
         self.stdout.write(message)
         self.logger.info(message)
 
+    def write_lines(self, lines):
+        # one record per section, so other log output cannot land between the lines
+        self.write("\n".join(lines))
+
     def add_arguments(self, parser):
         parser.add_argument(
             "--sites",
@@ -180,45 +184,41 @@ class Command(BaseCommand):
 
     def log_overview(self, rows, site_slugs):
         scope = ", ".join(site_slugs) if site_slugs else "all sites"
-        self.write(f"Environment: {settings.ENVIRONMENT_NAME}. Scope: {scope}.")
-        self.write(f"ImageFile records total: {ImageFile.objects.count()}")
-
         thumbnails = self.thumbnails(rows)
         photos = self.photos(rows)
         complete = self.in_set_state(thumbnails, COMPLETE)
-        size_count = len(settings.IMAGE_SIZES)
+        sizes = len(settings.IMAGE_SIZES)
+        sets = len(complete) // sizes
+        total_mb = f"{self.megabytes(rows):.1f} MB"
+        thumbs_mb = f"{self.megabytes(thumbnails):.1f} MB"
+        complete_mb = f"{self.megabytes(complete):.1f} MB"
+        photos_mb = f"{self.megabytes(photos):.1f} MB"
 
-        self.write(f"ImageFile orphaned: {len(rows)} ({self.megabytes(rows):.1f} MB)")
-        self.write(
-            f"   thumbnails made by the app: {len(thumbnails)} "
-            f"({self.megabytes(thumbnails):.1f} MB)"
-        )
-        self.write(
-            f"   in a complete set of {size_count}, safe to delete: {len(complete)} "
-            f"({len(complete) // size_count} sets, {self.megabytes(complete):.1f} MB)"
-        )
-        self.write(
-            f"   in a partial set: {len(self.in_set_state(thumbnails, PARTIAL))}"
-        )
-        self.write(f"   on their own: {len(self.in_set_state(thumbnails, ALONE))}")
-        self.write(
-            f"   wrong size to be a thumbnail: "
-            f"{len(self.in_set_state(thumbnails, WRONG_SIZE))}"
-        )
-        self.write(
-            f"   uploaded photos: {len(photos)} ({self.megabytes(photos):.1f} MB)"
+        self.write_lines(
+            [
+                f"Environment: {settings.ENVIRONMENT_NAME}. Scope: {scope}.",
+                f"ImageFile records total: {ImageFile.objects.count()}",
+                f"ImageFile orphaned: {len(rows)} ({total_mb})",
+                f"  thumbnails made by the app: {len(thumbnails)} ({thumbs_mb})",
+                f"   in a complete set of {sizes}, safe to delete: {len(complete)} ({sets} sets, {complete_mb})",
+                f"   in a partial set: {len(self.in_set_state(thumbnails, PARTIAL))}",
+                f"   on their own: {len(self.in_set_state(thumbnails, ALONE))}",
+                f"   wrong size to be a thumbnail: {len(self.in_set_state(thumbnails, WRONG_SIZE))}",
+                f"  uploaded photos: {len(photos)} ({photos_mb})",
+            ]
         )
 
     def log_months(self, rows):
-        self.write("Orphaned ImageFile records by the month the file was made:")
         counts = defaultdict(int)
         for row in rows:
             counts[row["created"].strftime("%Y-%m")] += 1
+        lines = ["Orphaned ImageFile records by the month the file was made:"]
         for month in sorted(counts):
             flag = (
                 " (bulk event)" if counts[month] > len(rows) * BULK_EVENT_SHARE else ""
             )
-            self.write(f"   {month}: {counts[month]}{flag}")
+            lines.append(f"  {month}: {counts[month]}{flag}")
+        self.write_lines(lines)
 
     def log_sites(self, rows):
         by_site = defaultdict(list)
@@ -232,15 +232,15 @@ class Command(BaseCommand):
             .values_list("site__slug", "count")
         )
 
-        self.write("Orphaned ImageFile record by site:")
-        self.write(
-            "   complete = thumbnails in a full set and safe to delete, "
-            "partial/alone/badsize = kept for review"
-        )
+        lines = [
+            "Orphaned ImageFile records by site:",
+            "  complete = thumbnails in a full set and safe to delete, "
+            "partial/alone/badsize = kept for review",
+        ]
         for slug, site_rows in sorted(by_site.items(), key=lambda item: -len(item[1])):
             thumbnails = self.thumbnails(site_rows)
             created = [row["created"] for row in site_rows]
-            self.write(
+            lines.append(
                 f"   {slug}: total={len(site_rows)} thumbs={len(thumbnails)} "
                 f"complete={len(self.in_set_state(thumbnails, COMPLETE))} "
                 f"partial={len(self.in_set_state(thumbnails, PARTIAL))} "
@@ -255,7 +255,8 @@ class Command(BaseCommand):
                 key__iexact="shared_media", is_enabled=True
             ).values_list("site__slug", flat=True)
         )
-        self.write(f"Sites with shared_media enabled: {shared if shared else 'none'}")
+        lines.append(f"Sites with shared_media enabled: {shared if shared else 'none'}")
+        self.write_lines(lines)
 
     def log_photos(self, rows):
         photos = self.photos(rows)
@@ -264,16 +265,18 @@ class Command(BaseCommand):
             return
 
         created = [row["created"] for row in photos]
-        self.write("Orphaned uploaded photos, the group that needs a decision:")
-        self.write(f"   count: {len(photos)}")
-        self.write(
-            f"   added between {self.day(min(created))} and {self.day(max(created))}"
-        )
         counts = defaultdict(int)
         for row in photos:
             counts[row["site"]] += 1
+
+        lines = [
+            "Orphaned uploaded photos, the group that needs a decision:",
+            f"  count: {len(photos)}"
+            f"  added between {self.day(min(created))} and {self.day(max(created))}",
+        ]
         for slug in sorted(counts, key=lambda s: -counts[s]):
-            self.write(f"   {slug}: {counts[slug]}")
+            lines.append(f"   {slug}: {counts[slug]}")
+        self.write_lines(lines)
 
     # csv output
 
