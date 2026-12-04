@@ -9,7 +9,7 @@ from drf_spectacular.utils import (
 from rest_framework.viewsets import ModelViewSet
 
 from backend.models.jobs import ExportJob, JobStatus
-from backend.pagination import SearchPageNumberPagination
+from backend.pagination import ExportJobPagination
 from backend.search.constants import TYPE_PHRASE, TYPE_WORD
 from backend.search.utils import get_pagination_params, get_site_entries_search_params
 from backend.serializers.export_job_serializers import ExportJobSerializer
@@ -143,7 +143,7 @@ class ExportJobViewSet(
         )
 
     def perform_create(self, serializer):
-        self.pagination_class = SearchPageNumberPagination
+        self.pagination_class = ExportJobPagination
 
         site = self.get_validated_site()
         search_params = get_site_entries_search_params(
