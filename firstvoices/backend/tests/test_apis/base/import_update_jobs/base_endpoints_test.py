@@ -104,12 +104,12 @@ class BaseImportUpdateEndpoints(
         if "mode" in expected_data:
             assert expected_data["mode"] == actual_instance.mode
         assert expected_data["title"] == actual_instance.title
-        expected_file_name = expected_data["data"].file.name.split("/")[-1]
+        expected_file_name = expected_data["data"].name
         actual_file_name = actual_instance.data.content.file.name.split("/")[-1]
         self.assert_equivalent_filenames(expected_file_name, actual_file_name)
 
     def assert_update_response(self, expected_data, actual_response):
-        expected_file_name = expected_data["data"].file.name.split("/")[-1]
+        expected_file_name = expected_data["data"].name
         actual_file_name = actual_response["data"]["path"].split("/")[-1]
         self.assert_equivalent_filenames(expected_file_name, actual_file_name)
 

@@ -43,7 +43,7 @@ class TestFileModels:
         site = factories.SiteFactory.create()
         instance = media_factory.create(site=site)
         file_field = instance.content
-        assert file_field.file
+        assert file_field.storage.exists(file_field.name)
         assert f"/{site.slug}/" in file_field.path
 
     @pytest.mark.django_db
@@ -77,7 +77,7 @@ class TestFileModels:
     def test_file_deleted(self, media_factory):
         media_instance = media_factory.create()
         file_field = media_instance.content
-        assert file_field.file
+        assert file_field.storage.exists(file_field.name)
 
         media_instance.delete()
 
@@ -346,7 +346,7 @@ class ThumbnailTestMixin(TransactionOnCommitMixin):
         media_instance.refresh_from_db()
         for size_name in self.image_sizes:
             generated_image = getattr(media_instance, size_name)
-            assert generated_image.content.file
+            assert generated_image.content.storage.exists(generated_image.content.name)
             assert f"{site.slug}/" in generated_image.content.path
             assert f"_{size_name}" in generated_image.content.path
 
@@ -406,7 +406,11 @@ class TestImageModel(ThumbnailTestMixin):
     def test_thumbnails_remove_exif_orientation(self):
         site = factories.SiteFactory.create()
         original_file = self.create_original_file_with_exif_orientation()
-        original_file_exif = PILImage.open(original_file.content).getexif()
+        with (
+            original_file.content.open(mode="rb") as f,
+            PILImage.open(f) as img,
+        ):
+            original_file_exif = img.getexif()
         assert original_file_exif.get(0x0112) == 6
 
         with self.capture_on_commit_callbacks(execute=True):
@@ -423,7 +427,11 @@ class TestImageModel(ThumbnailTestMixin):
         assert ImageFile.objects.filter(pk=original_id).count() == 1
         for thumbnail_id in thumbnail_image_ids:
             thumbnail_image_content = ImageFile.objects.get(pk=thumbnail_id).content
-            thumbnail_image_exif = PILImage.open(thumbnail_image_content).getexif()
+            with (
+                thumbnail_image_content.open(mode="rb") as f,
+                PILImage.open(f) as img,
+            ):
+                thumbnail_image_exif = img.getexif()
             assert thumbnail_image_exif.get(0x0112) is None
 
 
