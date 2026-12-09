@@ -126,7 +126,7 @@ case $yn in
     # Check if Elasticsearch is running
     ELASTICSEARCH_URL="${ELASTICSEARCH_URL:-http://localhost:9200}"
     ES_AUTH=()
-    if [ -n "$ELASTICSEARCH_USERNAME" ] && [ -n "$ELASTICSEARCH_PASSWORD" ]; then
+    if [[ -n "$ELASTICSEARCH_USERNAME" && -n "$ELASTICSEARCH_PASSWORD" ]]; then
       ES_AUTH=(-u "${ELASTICSEARCH_USERNAME}:${ELASTICSEARCH_PASSWORD}")
     fi
     response=$(curl -s -o /dev/null -w "%{http_code}" "${ES_AUTH[@]}" "${ELASTICSEARCH_URL}/_cluster/health")
