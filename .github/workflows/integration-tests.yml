@@ -19,7 +19,7 @@ jobs:
       DB_USERNAME: ${{ secrets.DB_USERNAME }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       ALLOWED_ORIGIN: ${{ secrets.ALLOWED_ORIGIN }}
-      ELASTICSEARCH_HOST: http://localhost:9200
+      ELASTICSEARCH_URL: http://localhost:9200
 
     services:
       postgres:

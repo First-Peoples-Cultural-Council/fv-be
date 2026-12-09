@@ -20,7 +20,7 @@ from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 
-from . import database, jwt
+from . import database, elasticsearch_config, jwt
 
 # .env file support
 load_dotenv()
@@ -302,14 +302,13 @@ CELERY_TASK_IGNORE_RESULT = True
 # Celery tasks are not picked up by autodiscover_tasks() if they are not globally imported. This adds missing tasks.
 # CELERY_IMPORTS = ("backend.tasks.my_task",)
 
-ELASTICSEARCH_HOST = os.getenv("ELASTICSEARCH_HOST", "http://localhost:9200")
 ELASTICSEARCH_PRIMARY_INDEX = os.getenv("ELASTICSEARCH_PRIMARY_INDEX", "fv")
 # The following defaults are defaults in context of non-production environments.
 ELASTICSEARCH_DEFAULT_CONFIG = {
     "shards": os.getenv("ELASTICSEARCH_DEFAULT_SHARDS", 1),
     "replicas": os.getenv("ELASTICSEARCH_DEFAULT_REPLICAS", 0),
 }
-connections.configure(default={"hosts": ELASTICSEARCH_HOST})
+connections.configure(default=elasticsearch_config.config())
 
 # Sentry monitoring configuration settings.
 # See docs at https://docs.sentry.io/platforms/python/guides/django/
