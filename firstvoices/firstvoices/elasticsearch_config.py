@@ -2,7 +2,7 @@ import os
 
 
 def config():
-    connection = {"hosts": os.getenv("ELASTICSEARCH_URL", "http://localhost:9200")}
+    connection = {"hosts": os.getenv("ELASTICSEARCH_HOST", "http://localhost:9200")}
 
     username = os.getenv("ELASTICSEARCH_USERNAME")
     password = os.getenv("ELASTICSEARCH_PASSWORD")

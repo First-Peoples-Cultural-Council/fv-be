@@ -73,7 +73,7 @@ License: Apache Software License 2.0
    - `DATA_S3_BUCKET`: the name of the S3 Bucket that export data is stored in (if using the aws_download_utils.py script to download export data).
    - `DJANGO_SECRET_KEY`: required for non-debug (production) installations
    - `ENVIRONMENT_COLOR`: optional css-compatible color string, to highlight the environment name on the admin site
-   - `ELASTICSEARCH_URL`: the Elasticsearch server URL (defaults to `http://localhost:9200`).
+   - `ELASTICSEARCH_HOST`: the Elasticsearch server URL (defaults to `http://localhost:9200`).
    - `ELASTICSEARCH_USERNAME` / `ELASTICSEARCH_PASSWORD`: basic auth credentials for secured Elasticsearch clusters. Auth is only used when both are set; leave unset for the local docker instance.
    - `ELASTICSEARCH_DEFAULT_SHARDS`: if you want to change the number of shards (used for elasticsearch purposes)
    - `ELASTICSEARCH_DEFAULT_REPLICAS`: if you want to change the number of replicas (used for elasticsearch purposes)
@@ -379,7 +379,7 @@ docker-compatible defaults shown):
 
 - `CELERY_BROKER_URL`=`"amqp://rabbitmq:rabbitmq@localhost:5672//fv"`
 - `CELERY_RESULT_BACKEND`=`"redis://localhost/0"`
-- `ELASTICSEARCH_URL`=`"http://localhost:9200"`
+- `ELASTICSEARCH_HOST`=`"http://localhost:9200"`
 - `ELASTICSEARCH_PRIMARY_INDEX`=`"fv"`
 
 ## Celery
