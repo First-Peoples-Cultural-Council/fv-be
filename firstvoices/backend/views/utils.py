@@ -1,3 +1,4 @@
+import hmac
 import logging
 
 from django.core.cache import caches
@@ -6,6 +7,7 @@ from rest_framework.throttling import UserRateThrottle
 
 from backend.models import AppJson
 from backend.models.media import Audio, Document, Image, Video
+from firstvoices import settings
 
 
 def get_standard_select_related_fields():
@@ -114,6 +116,16 @@ def get_site_url_from_appjson(site):
 
 class CustomUserRateThrottle(UserRateThrottle):
     cache = caches["throttle"]
+
+    def allow_request(self, request, *args, **kwargs):
+        # Allow requests from cypress tests to bypass throttling by including the X-Cypress-Token header
+        token = request.headers.get("X-Cypress-Token", "")
+        if settings.CYPRESS_TOKEN and hmac.compare_digest(
+            token, settings.CYPRESS_TOKEN
+        ):
+            return True
+
+        return super().allow_request(request, *args, **kwargs)
 
 
 class BurstRateThrottle(CustomUserRateThrottle):
