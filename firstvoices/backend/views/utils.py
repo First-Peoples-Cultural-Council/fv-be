@@ -1,5 +1,7 @@
+import hmac
 import logging
 
+from django.conf import settings
 from django.core.cache import caches
 from django.db.models import Prefetch
 from rest_framework.throttling import UserRateThrottle
@@ -114,6 +116,16 @@ def get_site_url_from_appjson(site):
 
 class CustomUserRateThrottle(UserRateThrottle):
     cache = caches["throttle"]
+
+    def allow_request(self, request, *args, **kwargs):
+        # Allow requests from cypress tests to bypass throttling by including the X-Cypress-Token header
+        token = request.headers.get("X-Cypress-Token", "")
+        if settings.CYPRESS_TOKEN and hmac.compare_digest(
+            token, settings.CYPRESS_TOKEN
+        ):
+            return True
+
+        return super().allow_request(request, *args, **kwargs)
 
 
 class BurstRateThrottle(CustomUserRateThrottle):

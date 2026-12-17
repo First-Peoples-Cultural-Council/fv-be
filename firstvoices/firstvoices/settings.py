@@ -403,3 +403,5 @@ else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 SUPPORT_USER_EMAIL = os.getenv("SUPPORT_USER_EMAIL")
+
+CYPRESS_TOKEN = os.getenv("CYPRESS_TOKEN")
