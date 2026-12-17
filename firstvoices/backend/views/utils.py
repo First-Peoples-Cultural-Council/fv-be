@@ -1,13 +1,13 @@
 import hmac
 import logging
 
+from django.conf import settings
 from django.core.cache import caches
 from django.db.models import Prefetch
 from rest_framework.throttling import UserRateThrottle
 
 from backend.models import AppJson
 from backend.models.media import Audio, Document, Image, Video
-from firstvoices import settings
 
 
 def get_standard_select_related_fields():
