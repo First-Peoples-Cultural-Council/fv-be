@@ -17,7 +17,7 @@ Django==5.2.19
 django-admin-env-notice==1.0.1
 django-celery-beat==2.8.1
 django-cors-headers==4.9.0
-django-embed-video==1.4.10
+django-embed-video==1.5.0
 django-import-export==4.4.6
 django-rest-framework-condition==0.1.1
 django-storages==1.14.6
